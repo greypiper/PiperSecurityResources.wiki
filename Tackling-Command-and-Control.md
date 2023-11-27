@@ -1,5 +1,3 @@
-**Tackling Command and Control**
-
 ```
 Hunter Rebeiro 
 
