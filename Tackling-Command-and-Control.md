@@ -1,4 +1,4 @@
-# Tackling Command and Control
+**Tackling Command and Control**
 
 ```
 Hunter Rebeiro 
@@ -8,7 +8,7 @@ Hunter Rebeiro
 ```
 
 
-# Content Overview
+#Content Overview
 
 1) Understanding the Terminology
 
@@ -25,7 +25,7 @@ Hunter Rebeiro
 7) Investigating Potential C2 behavior
 
 
-# Understanding the Terminology
+## Understanding the Terminology
 
 - Command and Control (C2): Client/Server system used for issuing commands to
     an infected host’s implant.
@@ -39,7 +39,7 @@ Hunter Rebeiro
     for command retrieval from the C2 server.
 
 
-# C2 Topology
+## C2 Topology
 
 ![c2topology](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/tacklingc2/c2topology.png)
 
@@ -79,7 +79,7 @@ Hunter Rebeiro
        unparsed and unrecognized by common network analyzers
 
 
-# Functionality: Comms Protocols
+## Functionality: Comms Protocols
 
 - There are 4 major categories of C2 comms protocols
     - Common Protocol | Common Port HTTP:
