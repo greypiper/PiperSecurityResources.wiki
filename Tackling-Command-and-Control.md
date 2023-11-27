@@ -8,7 +8,7 @@ Hunter Rebeiro
 ```
 
 
-#Content Overview
+# Content Overview
 
 1) Understanding the Terminology
 
@@ -25,7 +25,7 @@ Hunter Rebeiro
 7) Investigating Potential C2 behavior
 
 
-## Understanding the Terminology
+# Understanding the Terminology
 
 - Command and Control (C2): Client/Server system used for issuing commands to
     an infected host’s implant.
@@ -39,7 +39,7 @@ Hunter Rebeiro
     for command retrieval from the C2 server.
 
 
-## C2 Topology
+# C2 Topology
 
 ![c2topology](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/tacklingc2/c2topology.png)
 
@@ -79,7 +79,7 @@ Hunter Rebeiro
        unparsed and unrecognized by common network analyzers
 
 
-## Functionality: Comms Protocols
+## Comms Protocols
 
 - There are 4 major categories of C2 comms protocols
     - Common Protocol | Common Port HTTP:
@@ -92,7 +92,7 @@ Hunter Rebeiro
        data.
 
 
-# Functionality: Custom Comms
+## Custom Comms
 
 - Protocol is not an existing implementation
     - Custom C2 protocols are defining features of complex and evasive malware families, where
@@ -108,7 +108,7 @@ Hunter Rebeiro
        components.
 
 
-# Functionality: Windows C2 Client API
+## Windows C2 Client API
 
 Calls
 
@@ -152,7 +152,9 @@ Calls
 **or** Navigate 2
 
 
-# Inspecting API Calls: IP Helper
+# Inspecting API Calls
+
+## IP Helper
 
 - Interested in:
     - IcmpSendEcho() or IcmpSendEcho2()
@@ -164,7 +166,7 @@ Calls
           to the appropriate functions.
 
 
-# Inspecting API Calls: Inside of icmpsh
+## Inside of icmpsh
 
 ![Image](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/tacklingc2/icmpsh1.png)
 
@@ -187,7 +189,7 @@ Calls
     the new buffer value.
 
 
-# Inspecting API Calls: Winsock
+## Winsock
 
 - Interested in:
     - send()
@@ -223,7 +225,7 @@ Calls
                       creation.
 
 
-# Inspecting API Calls: WinInet
+## WinInet
 
 - Interested in:
     - InternetWriteFile()
@@ -255,7 +257,7 @@ Calls
                       (and more recently Loki Bot).
 
 
-# Inspecting API Calls: URLMon
+## URLMon
 
 - Interested in:
     - URLDownloadToFile()
@@ -283,11 +285,13 @@ Calls
                          common place the next.
 
 
-# Behavior Over the Wire: C2 Execution
+# Behavior Over the Wire
+
+## C2 Execution
 
 ![image](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/tacklingc2/c2execution.png)
 
-# Behavior: Dynamic Address Resolution
+## Dynamic Address Resolution
 
 - Historically, lists of IP addresses were commonly hardcoded into malware to
     connect back to C2 servers. Traditional botnets thrived using this method
@@ -299,7 +303,7 @@ Calls
     circumvent any existing blocks – as well as to avoid downed servers.
 
 
-# Behavior: Fast Flux Domains
+## Fast Flux Domains
 
 - Fast Flux DNS is a sub-technique of T
 - The concept behind FF is to distribute DNS record resolution to various IP
@@ -312,7 +316,7 @@ Calls
 - Keep in mind that Fast Flux can look very similar to load balancing
 
 
-# Behavior: DNS Beacon & Tunneling
+## DNS Beacon & Tunneling
 
 - DNS tunneling is the (ab)use of DNS to communicate and exfiltrate encrypted
     data to a server via the query and response system the protocol is built
@@ -327,7 +331,7 @@ Calls
     quickly identifiable.
 
 
-# Behavior Over the Wire: Implant Beaconing
+## Implant Beaconing
 
 ![Image](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/tacklingc2/implantbeaconing1.png)
 
@@ -361,7 +365,7 @@ Calls
     which aligns with the concepts covered earlier
 
 
-# Behavior: Implant DNS Resolution
+## Implant DNS Resolution
 
 ![Image](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/tacklingc2/Implantdns.png)
 
@@ -373,7 +377,9 @@ Calls
 - This is done to prevent failure due to downed servers
 
 
-# Detecting Beacons: Clustering and Stacking
+# Detecting Beacons
+
+## Clustering and Stacking
 
 - When working with large data sets, major statistical analysis must be
     performed to identify and create useful ‘leads.’ Much of the hard part is
@@ -402,7 +408,7 @@ Calls
     introduction to the concept
 
 
-# Detecting Beacons: Applied
+## Applied
 
 - To show what beaconing looks like within these tools, I used a lab
     environment consisting of a Windows box for log monitoring, a REMnux box
@@ -419,7 +425,7 @@ Calls
           its C2 address list and not terminate itself.
 
 
-# Detecting Beacons: Zeek
+## Zeek
 
 ![Image](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/tacklingc2/zeek1.png)
 
@@ -494,7 +500,7 @@ zcat /usr/local/zeek/logs/2020- 12 - 15/conn.*.log.gz
     3 seconds
 
 
-# Detecting Beacons: RITA
+## RITA
 
 ![Image](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/tacklingc2/Rita.png)
 
@@ -560,7 +566,7 @@ rita show-beacons database1 -H
 
 ![image](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/tacklingc2/Investigatingpotentialc2_2.png)
 
-# Investigating Potential C2: When Hard Gets Harder
+## When Hard Gets Harder
 
 - C2 servers are often hosted on otherwise legitimate infrastructure
     - IP addresses may be multitenant – meaning they route to multiple hosts
@@ -595,7 +601,7 @@ rita show-beacons database1 -H
        with malicious infrastructure
 
 
-# Investigating Potential C2: To Beacon or not to Beacon?
+## To Beacon or not to Beacon?
 
 - Beacon analysis is problematic without large data sets and well
     documented/understood benign traffic. This is evidenced by RITA’s earlier
