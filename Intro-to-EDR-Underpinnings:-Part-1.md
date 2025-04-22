@@ -161,13 +161,13 @@ Windows NT uses the Portable Executable (PE) format for its compiled executables
 
 There are many steps required to take an executable image (PE format is the focus here) from disk and run it within memory, however the vital API calls (and of most interest) are as follows: 
 
-    VirtualAlloc() 
+VirtualAlloc() 
 
       Allocates memory for process space with permissions 
 
-        RX for most applications; RWX is a potential and classic indicator of something awry 
+      RX for most applications; RWX is a potential and classic indicator of something awry 
 
-    CreateFileW() 
+CreateFileW() 
 
       Opens handle to the file for reference 
 
@@ -175,39 +175,35 @@ There are many steps required to take an executable image (PE format is the focu
 
         CreateProcessA()/CreateProcessW() 
 
-    GetFileSize() 
+GetFileSize() 
 
-    Needed for proper memory allocation 
+      Needed for proper memory allocation 
 
-    ReadFile() 
+ReadFile() 
 
-    Reads contents of file into allocated memory 
+      Reads contents of file into allocated memory 
 
-    AddressOfEntryPoint() 
+AddressOfEntryPoint() 
 
-    Entry point is where the executable code begins 
+      Entry point is where the executable code begins 
 
-    Relocation 
+Relocation 
 
-    ASLR is a security feature enabled by default on modern versions of Windows NT that forces a randomized layout of process memory for a loaded image 
-
-    If disabled, the preferred (hardcoded) ImageBase (location in memory to load) is defaulted to 
-
-    This is a vital concept to keep in mind when inspecting binaries and translating what is seen from a disassembler (static) to a debugger (dynamic), in which addressing will not line up with what is seen in either tool 
+   ` ASLR is a security feature enabled by default on modern versions of Windows NT that forces a randomized layout of process memory for a loaded image. If disabled, the preferred (hardcoded) ImageBase (location in memory to load) is defaulted to. This is a vital concept to keep in mind when inspecting binaries and translating what is seen from a disassembler (static) to a debugger (dynamic), in which addressing will not line up with what is seen in either tool.`
 
     VirtualAlloc > Image_Base_Relocation 
+    
+    *OR* LdrpProcessRelocations 
 
-    OR LdrpProcessRelocations 
+memcpy()
 
-    memcpy() 
+    ReadProcessMemory() > WriteProcessMemory() 
 
-    OR manually done with ReadProcessMemory > WriteProcessMemory 
+    *OR* LdrpMapViewOfDllSection 
 
-    OR LdrpMapViewOfDllSection 
+`This is known as section ‘mapping’ `
 
-    This is known as section ‘mapping’ 
-
-    Dll Resolution 
+Dll Resolution 
 
     LdrLoadDll 
 
@@ -215,263 +211,265 @@ There are many steps required to take an executable image (PE format is the focu
 
     GetProcAddress() 
 
-    Gets addresses of functions 
+`Gets addresses of functions; various ways of accomplishing DLL resolution`
 
     Used to patch Import Address Table(IAT) 
 
-    This must be done as ASLR will not allow for 1:1 continuity from the Image’s IAT as defined in its PE data structure 
+`This must be done as ASLR will not allow for 1:1 continuity from the Image’s IAT as defined in its PE data structure `
 
-    VirtualProtect()/VirtualProtect(EX) 
+VirtualProtect()/VirtualProtect(EX) 
 
     Sets permissions for sections (Read/ReadWrite/ReadWriteExecutable(R/RW/RWX)) 
 
-    NtCreateThreadEx 
+NtCreateThreadEx 
 
     Thread is created within process 
 
-    NTResumeThread 
+NTResumeThread 
 
     Thread is executed and jumps to entry point 
 
-    RtlUserThreadStart 
+RtlUserThreadStart 
 
     Jump to user code 
 
  
 
-Section 2: Windows EDR Support 
 
+***
+Section 2: Windows EDR Support 
+***
  
 
 Anti-Malware Scan Interface (AMSI) 
 
-AMSI is a module that works with AV/EDR software to provide in-memory scanning and reputation checking as workflow step to feed directly into tooling.  
+>AMSI is a module that works with AV/EDR software to provide in-memory scanning and reputation checking as workflow step to feed directly into tooling.  
 
-    Integration 
+Integration 
 
     User-mode DLL loaded into various compatible windows processes 
 
-    Scipt-host 
+         Scipt-host 
 
-    Command interpreters 
+         Command interpreters 
 
-    UAC 
+         UAC 
 
-    Office VBA Macros 
+         Office VBA Macros 
 
     Exposes APIs to be used by EDR software 
 
-    AmsiScanBuffer() 
+         AmsiScanBuffer() 
 
-    AmsiScanString() 
+         AmsiScanString() 
 
     AMSI Provider 
 
-    Security products (Defender, CrowdStrike, etc.) register as providers via IAntimalwareProvider. 
+         Security products (Defender, CrowdStrike, etc.) register as providers via IAntimalwareProvider. 
 
-    Implements Scan() to analyze buffers/scripts. 
+         Implements Scan() to analyze buffers/scripts. 
 
     AMSI Context 
 
-    Session-based tracking (e.g., per PowerShell runspace). 
+         Session-based tracking (e.g., per PowerShell runspace). 
 
-    Correlates scans to detect evasion (e.g., string splitting). 
+         Correlates scans to detect evasion (e.g., string splitting). 
 
     Windows Defender (MsMpEng.exe) 
 
-    Default AMSI provider; runs as a protected process (PPL). 
+         Default AMSI provider; runs as a protected process (PPL). 
 
     Key AMSI APIs (Attack Surface) 
 
-    AmsiInitialize() 
+         AmsiInitialize() 
 
-    Initializes AMSI in the calling process. 
+              Initializes AMSI in the calling process. 
 
-    AmsiOpenSession() 
+         AmsiOpenSession() 
 
-    Creates a scan session (used for correlation). 
+              Creates a scan session (used for correlation). 
 
-    AmsiScanBuffer() 
+         AmsiScanBuffer() 
 
-    Scans arbitrary memory buffers (primary target for bypasses). 
+              Scans arbitrary memory buffers (primary target for bypasses). 
 
-    AmsiScanString() 
+         AmsiScanString() 
 
-    Scans strings (used by scripting engines like PowerShell). 
+              Scans strings (used by scripting engines like PowerShell). 
 
-    AmsiResultIsMalware() 
+         AmsiResultIsMalware() 
 
-    Checks if a scan result is flagged as malicious. 
+              Checks if a scan result is flagged as malicious. 
 
-    AMSI Integration Points 
+AMSI Integration Points 
 
     PowerShell 
 
-    Scripts/cmdlets are scanned before execution. 
+         Scripts/cmdlets are scanned before execution. 
 
-    Hook point: System.Management.Automation.dll → AMSIClient.ScanContent(). 
+         Hook point: System.Management.Automation.dll → AMSIClient.ScanContent(). 
 
-    .NET (CLR) 
+         .NET (CLR) 
 
-    Dynamic assembly loads trigger AmsiScanBuffer(). 
+         Dynamic assembly loads trigger AmsiScanBuffer(). 
 
-    Hook point: clr.dll → CAmsiAntimalware::Scan(). 
+         Hook point: clr.dll → CAmsiAntimalware::Scan(). 
 
     Office VBA/Macros 
 
-    Scans VBA code via AmsiScanString(). 
+         Scans VBA code via AmsiScanString(). 
 
     WMI 
 
-    Suspicious queries are intercepted. 
+         Suspicious queries are intercepted. 
 
-    How AMSI Detects Malware 
+How AMSI Detects Malware 
 
     Signature-Based 
 
-    Hashes, YARA-like rules for known patterns (e.g., "Invoke-Mimikatz"). 
+         Hashes, YARA-like rules for known patterns (e.g., "Invoke-Mimikatz"). 
 
     Heuristics/Behavioral 
 
-    Detects obfuscation (base64, XOR, string concatenation). 
+         Detects obfuscation (base64, XOR, string concatenation). 
 
     Contextual Analysis 
 
-    Tracks API calls after scans (e.g., VirtualAlloc → WriteProcessMemory). 
+         Tracks API calls after scans (e.g., VirtualAlloc → WriteProcessMemory). 
 
-    AMSI Bypass Techniques 
+AMSI Bypass Techniques 
 
     Memory Patching 
 
-    Patch AmsiScanBuffer() 
+         Patch AmsiScanBuffer() 
 
-    Overwrite function prologue (mov eax, 0x80070057) to force "clean" result. 
+              Overwrite function prologue (mov eax, 0x80070057) to force "clean" result. 
 
-    Key APIs: VirtualProtect, WriteProcessMemory. 
+              Key APIs: VirtualProtect, WriteProcessMemory. 
 
-    Patch AMSI DLL in Memory 
+         Patch AMSI DLL in Memory 
 
-    Modify amsi.dll’s .text section to disable scans. 
+              Modify amsi.dll’s .text section to disable scans. 
 
     API Unhooking 
 
-    Restore hooked AMSI functions 
+         Restore hooked AMSI functions 
 
-    Overwrite jmp stubs in amsi.dll IAT with original code. 
+              Overwrite jmp stubs in amsi.dll IAT with original code. 
 
-    Tools: PowerShell Get-ProcAddress, P/Invoke to manipulate memory. 
+         Tools: PowerShell Get-ProcAddress, P/Invoke to manipulate memory. 
 
     AMSI Context Manipulation 
 
-    Forge Scan Results 
+         Forge Scan Results 
 
-    Modify AMSI_RESULT structs to return AMSI_RESULT_CLEAN. 
+              Modify AMSI_RESULT structs to return AMSI_RESULT_CLEAN. 
 
-    Session Tampering 
+         Session Tampering 
 
-    Corrupt HAMSISESSION to break scan correlation. 
+              Corrupt HAMSISESSION to break scan correlation. 
 
     Direct Syscalls (Kernel-Level) 
 
-    Call NtProtectVirtualMemory Directly 
+         Call NtProtectVirtualMemory Directly 
 
-    Bypass user-mode hooks via syscall instructions. 
+         Bypass user-mode hooks via syscall instructions. 
 
-    Tools: SysWhispers3, Hell’s Gate. 
+         Tools: SysWhispers3, Hell’s Gate. 
 
     Script-Specific Tricks 
 
-    PowerShell 
+         PowerShell 
 
-    Force AMSI initialization failure (e.g., [Ref].Assembly.GetType() crash). 
+              Force AMSI initialization failure (e.g., [Ref].Assembly.GetType() crash). 
 
-    Use reflection to disable AMSI ($amsiContext = 0). 
+              Use reflection to disable AMSI ($amsiContext = 0). 
 
-    .NET 
+         .NET 
 
-    CLR Profiling API to intercept AMSI calls. 
+              CLR Profiling API to intercept AMSI calls. 
 
-    Dynamic Methods to JIT-unhook AMSI. 
+              Dynamic Methods to JIT-unhook AMSI. 
 
     Critical Knowledge for Bypass Development 
 
-    AMSI’s Scan Triggers 
+         AMSI’s Scan Triggers 
 
-    When buffers/strings are scanned (e.g., PowerShell vs. C#). 
+              When buffers/strings are scanned (e.g., PowerShell vs. C#). 
 
-    AMSI Provider Architecture 
+         AMSI Provider Architecture 
 
-    How third-party AVs integrate (e.g., CrowdStrike’s csamsi.dll). 
+              How third-party AVs integrate (e.g., CrowdStrike’s csamsi.dll). 
 
-    Process Injection & Hook Detection 
+         Process Injection & Hook Detection 
 
-    AMSI’s reliance on user-mode hooks (easy to bypass). 
+              AMSI’s reliance on user-mode hooks (easy to bypass). 
 
-    Syscall Mechanics 
+         Syscall Mechanics 
 
-    How ntdll → kernel transitions work (for direct syscall bypasses). 
+              How ntdll → kernel transitions work (for direct syscall bypasses). 
 
-    AMSI Logging 
+         AMSI Logging 
 
-    ETW (Event Tracing for Windows) events for detection (e.g., Microsoft-Antimalware-Scan-Interface). 
+              ETW (Event Tracing for Windows) events for detection (e.g., Microsoft-Antimalware-Scan-Interface). 
 
-    AMSI’s Default Execution Order (PowerShell Example) 
+         AMSI’s Default Execution Order (PowerShell Example) 
 
-    Step 1: Script Submission 
+              Step 1: Script Submission 
 
-    Trigger: User runs a script (e.g., powershell.exe -c "Invoke-Mimikatz"). 
+                   Trigger: User runs a script (e.g., powershell.exe -c "Invoke-Mimikatz"). 
 
-    Action: 
+                   Action: 
 
-    PowerShell host calls AmsiScanBuffer() before execution. 
+                        PowerShell host calls AmsiScanBuffer() before execution. 
 
-    AMSI scans the raw, uninterpreted script text. 
+                        AMSI scans the raw, uninterpreted script text. 
 
-    Step 2: Initial Scan (Pre-Execution) 
+              Step 2: Initial Scan (Pre-Execution) 
 
-    What’s Scanned: 
+                   What’s Scanned: 
 
-    Literal strings (e.g., "Invoke-Mimikatz"). 
+                        Literal strings (e.g., "Invoke-Mimikatz"). 
 
-    Syntax patterns (e.g., [Reflection.Assembly]::Load). 
+                        Syntax patterns (e.g., [Reflection.Assembly]::Load). 
 
-    Limitation: 
+                   Limitation: 
 
-    AMSI cannot evaluate: 
+                        AMSI cannot evaluate: 
 
-    Runtime-generated strings (e.g., "Inv" + "oke-Mimik" + "atz"). 
+                             Runtime-generated strings (e.g., "Inv" + "oke-Mimik" + "atz"). 
 
-    Decoded data (e.g., [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("..."))). 
+                             Decoded data (e.g., [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("..."))). 
 
-    Step 3: Deobfuscation & Execution 
+              Step 3: Deobfuscation & Execution 
 
-    After AMSI Scan: 
+                   After AMSI Scan: 
 
-    PowerShell interprets the obfuscated script. 
+                        PowerShell interprets the obfuscated script. 
 
-    Deobfuscation happens at runtime (e.g., string concatenation, base64 decoding). 
+                        Deobfuscation happens at runtime (e.g., string concatenation, base64 decoding). 
 
-    Key Insight: 
+                   Key Insight: 
 
-    AMSI does not re-scan runtime-resolved strings unless explicitly triggered. 
+                        AMSI does not re-scan runtime-resolved strings unless explicitly triggered. 
 
-    The most frequent patterning in CrowdStrike bypass development: 
+                        The most frequent patterning in CrowdStrike bypass development: 
 
-    Attacking AMSI and its integration with CS via csamsi.dll 
+                             Attacking AMSI and its integration with CS via csamsi.dll 
 
-    Dynamic resolution of syscalls in memory through number 
+                        Dynamic resolution of syscalls in memory through number 
 
-    Seen in Hell’s Gate 2.0 
+                             Seen in Hell’s Gate 2.0 
 
-    Capture AMSI Bayesian scores via ETW (in theory): 
+                        Capture AMSI Bayesian scores via ETW (in theory): 
 
-    logman start AMSITrace -p Microsoft-Antimalware-Scan-Interface 0x8000 -o scan.etl 
+                             logman start AMSITrace -p Microsoft-Antimalware-Scan-Interface 0x8000 -o scan.etl 
 
-    Additional Reading 
+Additional Reading 
 
-    [AMSI Unchained](https://www.deepinstinct.com/pdf/antimalware-scan-interface-amsi-unchained) 
+>[AMSI Unchained](https://www.deepinstinct.com/pdf/antimalware-scan-interface-amsi-unchained)
 
-    [Using CLR Hosting to Evade AMSI](https://www.nttdata.com/global/en/-/media/nttdataglobal/1_files/services/cybersecurity/radar_magazine/2024/radar_supplement_july.pdf?rev=95736bd059584c05a31ef61eec8b83dd) 
+>[Using CLR Hosting to Evade AMSI](https://www.nttdata.com/global/en/-/media/nttdataglobal/1_files/services/cybersecurity/radar_magazine/2024/radar_supplement_july.pdf?rev=95736bd059584c05a31ef61eec8b83dd)
 
  
 
@@ -565,3 +563,4 @@ Malware developers operate by attempting to constantly trick and move EDR focus 
     Execution of trampoline and return to original code
 
 ![](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/EDRUnderpinningsPt1/trampolinecall.png)
+***
