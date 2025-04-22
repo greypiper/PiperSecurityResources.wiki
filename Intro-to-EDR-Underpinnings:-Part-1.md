@@ -1,4 +1,4 @@
-Introduction to EDR Underpinnings 
+# Introduction to EDR Underpinnings #
 
  
 
@@ -7,59 +7,57 @@ Overview
 EDR software has become the norm for organizations looking to strike a balance between effective detection and remediation. Unlike the more granular and finely tuned solutions (sysmon with a true SIEM for example), EDRs are relatively undocumented at the level required to detect the never-ending onslaught of evasion techniques that pop-up in private chats among researchers and threat actors alike. The truth is that most of the most successful methods are just that, for the simple reason they are undocumented. EDR vendors operate with the same level of discretion to avoid rampant bypassing of their tooling. The goal of this document is not to unveil the most coveted and ground-breaking techniques employed by EDR developers for detection, but to serve as a collection of concepts that are difficult to find and compile on their own. Much of what is covered here will be done with brevity with the purpose of excluding details irrelevant to the pursuit of APEX detection creation. 
 
  
+***
+***
+## Section 1: Assembly and CPU Primer ##
+***
+*** 
 
-Section 1: Assembly and CPU Primer 
-
- 
-
-Understanding assembly in-depth is not necessary for the purpose of this document. Having context and reference when necessary is vital however, to visualizing how some EDR detection capabilities and malware functionalities play out in real time. 
-
- 
-
-Abstraction Layers 
+>Understanding assembly in-depth is not necessary for the purpose of this document. Having context and reference when necessary is vital however, to visualizing how some EDR detection capabilities and malware functionalities play out in real time. 
 
  
+
+### Abstraction Layers ###
 
 Code can be viewed in three simple layers of abstraction: 
 
-High-Level Language 
+*High-Level Language*
 
-Programming languages vary in how they are interpreted versus compiled. Python, Java, and C# are examples of interpreted languages that would sit one abstraction layer higher than compiled languages. C will be used as the example of mid-level (hybrid of high and low level granularity) human readable language throughout. 
+>Programming languages vary in how they are interpreted versus compiled. Python, Java, and C# are examples of interpreted languages that would sit one abstraction layer higher than compiled languages. C will be used as the example of mid-level (hybrid of high and low level granularity) human readable language throughout. 
 
-Example: 
 
-int c; 
 
-printf(“Hello.\n”); 
+     int c; 
 
-exit(0); 
+     printf(“Hello.\n”); 
+
+     exit(0); 
 
  
 
-Machine Code 
+*Machine Code*
 
 The C code above is translated by the compiler into code that can be understood by the CPU, hence the name ‘Machine Code.’ These are hexadecimal digits known as opcodes. The code below on its own will not produce the intended result of printing “Hello.” Registers and their stored values are being used here to move previously defined data around. 
 
-Example: 
+ 
 
-55 
+     55 
 
-88 EC 
+     88 EC 
 
-88 EC 40 
+     88 EC 40 
 
  
 
-Low-Level Language 
+*Low-Level Language*
 
 Assembly is the lowest level human readable language. This is the translated machine code you would find in a disassembler. The above opcodes are presented below in assembly. 
+ 
 
-Example: 
-
-push ebp 
-mov ah, ch 
-mov ah, ch 
-inc eax 
+     push ebp 
+     mov ah, ch 
+     mov ah, ch 
+     inc eax 
 
  
 ![](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/EDRUnderpinningsPt1/abstraction.png)
@@ -87,7 +85,7 @@ Despite x64 processors being the standard in 2025, due to the differences in how
 
  
 
-Registers 
+### Registers ###
 
 Registers are simple: they hold values. OP codes instruct the processor what registers to use and what should be done to them. X86 and x64 architectures differ, and it understanding some of the quirks is important if you are unlucky enough to be burdened with needing to look at a debugger/dissasembler. 
 
@@ -115,7 +113,7 @@ Registers are simple: they hold values. OP codes instruct the processor what reg
 
  
 
-Key considerations 
+*Key considerations*
 
 x86 
 
@@ -145,7 +143,7 @@ Universal Rules
 
  
 
-Portable Executable Format 
+### Portable Executable Format ###
 
  
 
@@ -237,15 +235,15 @@ RtlUserThreadStart
 
 ***
 ***
-Section 2: Windows EDR Support 
+## Section 2: Windows EDR Support ##
 ***
 *** 
 
-Anti-Malware Scan Interface (AMSI) 
+### Anti-Malware Scan Interface (AMSI) ###
 
->AMSI is a module that works with AV/EDR software to provide in-memory scanning and reputation checking as workflow step to feed directly into tooling.  
+AMSI is a module that works with AV/EDR software to provide in-memory scanning and reputation checking as workflow step to feed directly into tooling.  
 
-Integration 
+*Integration*
 
     User-mode DLL loaded into various compatible windows processes 
 
@@ -301,7 +299,7 @@ Integration
 
               Checks if a scan result is flagged as malicious. 
 
-AMSI Integration Points 
+*AMSI Integration Points*
 
     PowerShell 
 
@@ -323,7 +321,7 @@ AMSI Integration Points
 
          Suspicious queries are intercepted. 
 
-How AMSI Detects Malware 
+*How AMSI Detects Malware*
 
     Signature-Based 
 
@@ -337,7 +335,7 @@ How AMSI Detects Malware
 
          Tracks API calls after scans (e.g., VirtualAlloc → WriteProcessMemory). 
 
-AMSI Bypass Techniques 
+*AMSI Bypass Techniques*
 
     Memory Patching 
 
@@ -391,89 +389,89 @@ AMSI Bypass Techniques
 
               Dynamic Methods to JIT-unhook AMSI. 
 
-    Critical Knowledge for Bypass Development 
+*Critical Knowledge for Bypass Development*
 
-         AMSI’s Scan Triggers 
+    AMSI’s Scan Triggers 
 
-              When buffers/strings are scanned (e.g., PowerShell vs. C#). 
+         When buffers/strings are scanned (e.g., PowerShell vs. C#). 
 
-         AMSI Provider Architecture 
+    AMSI Provider Architecture 
 
-              How third-party AVs integrate (e.g., CrowdStrike’s csamsi.dll). 
+         How third-party AVs integrate (e.g., CrowdStrike’s csamsi.dll). 
 
-         Process Injection & Hook Detection 
+    Process Injection & Hook Detection 
 
-              AMSI’s reliance on user-mode hooks (easy to bypass). 
+         AMSI’s reliance on user-mode hooks (easy to bypass). 
 
-         Syscall Mechanics 
+    Syscall Mechanics 
 
-              How ntdll → kernel transitions work (for direct syscall bypasses). 
+         How ntdll → kernel transitions work (for direct syscall bypasses). 
 
-         AMSI Logging 
+    AMSI Logging 
 
-              ETW (Event Tracing for Windows) events for detection (e.g., Microsoft-Antimalware-Scan-Interface). 
+         ETW (Event Tracing for Windows) events for detection (e.g., Microsoft-Antimalware-Scan-Interface). 
 
-         AMSI’s Default Execution Order (PowerShell Example) 
+    AMSI’s Default Execution Order (PowerShell Example) 
 
-              Step 1: Script Submission 
+         Step 1: Script Submission 
 
-                   Trigger: User runs a script (e.g., powershell.exe -c "Invoke-Mimikatz"). 
+              Trigger: User runs a script (e.g., powershell.exe -c "Invoke-Mimikatz"). 
 
-                   Action: 
+              Action: 
 
-                        PowerShell host calls AmsiScanBuffer() before execution. 
+                   PowerShell host calls AmsiScanBuffer() before execution. 
 
-                        AMSI scans the raw, uninterpreted script text. 
+                   AMSI scans the raw, uninterpreted script text. 
 
-              Step 2: Initial Scan (Pre-Execution) 
+         Step 2: Initial Scan (Pre-Execution) 
 
-                   What’s Scanned: 
+              What’s Scanned: 
 
-                        Literal strings (e.g., "Invoke-Mimikatz"). 
+                   Literal strings (e.g., "Invoke-Mimikatz"). 
 
-                        Syntax patterns (e.g., [Reflection.Assembly]::Load). 
+                   Syntax patterns (e.g., [Reflection.Assembly]::Load). 
 
-                   Limitation: 
+              Limitation: 
 
-                        AMSI cannot evaluate: 
+                   AMSI cannot evaluate: 
 
-                             Runtime-generated strings (e.g., "Inv" + "oke-Mimik" + "atz"). 
+                        Runtime-generated strings (e.g., "Inv" + "oke-Mimik" + "atz"). 
 
-                             Decoded data (e.g., [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("..."))). 
+                        Decoded data (e.g., [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("..."))). 
 
-              Step 3: Deobfuscation & Execution 
+         Step 3: Deobfuscation & Execution 
 
-                   After AMSI Scan: 
+              After AMSI Scan: 
 
-                        PowerShell interprets the obfuscated script. 
+                   PowerShell interprets the obfuscated script. 
 
-                        Deobfuscation happens at runtime (e.g., string concatenation, base64 decoding). 
+                   Deobfuscation happens at runtime (e.g., string concatenation, base64 decoding). 
 
-                   Key Insight: 
+*Key Insight:*
 
-                        AMSI does not re-scan runtime-resolved strings unless explicitly triggered. 
+    AMSI does not re-scan runtime-resolved strings unless explicitly triggered. 
 
-                        The most frequent patterning in CrowdStrike bypass development: 
+    The most frequent patterning in CrowdStrike bypass development: 
 
-                             Attacking AMSI and its integration with CS via csamsi.dll 
+              Attacking AMSI and its integration with CS via csamsi.dll 
 
-                        Dynamic resolution of syscalls in memory through number 
+    Dynamic resolution of syscalls in memory through number 
 
-                             Seen in Hell’s Gate 2.0 
+              Seen in Hell’s Gate 2.0 
 
-                        Capture AMSI Bayesian scores via ETW (in theory): 
+*Capture AMSI Bayesian scores via ETW (in theory):*
 
-                             logman start AMSITrace -p Microsoft-Antimalware-Scan-Interface 0x8000 -o scan.etl 
+`logman start AMSITrace -p Microsoft-Antimalware-Scan-Interface 0x8000 -o scan.etl`
 
-Additional Reading 
+### Additional Reading ###
 
->[AMSI Unchained](https://www.deepinstinct.com/pdf/antimalware-scan-interface-amsi-unchained)
+>AMSI Unchained](https://www.deepinstinct.com/pdf/antimalware-scan-interface-amsi-unchained)
 
 >[Using CLR Hosting to Evade AMSI](https://www.nttdata.com/global/en/-/media/nttdataglobal/1_files/services/cybersecurity/radar_magazine/2024/radar_supplement_july.pdf?rev=95736bd059584c05a31ef61eec8b83dd)
 
 ***
 ***
-Section 3: Execution Flow Redirection 
+##Section 3: Execution Flow Redirection##
 ***
 ***
 
@@ -481,9 +479,9 @@ Section 3: Execution Flow Redirection
 
  
 
-Global 
-***
-Hooking 
+### Global ###
+
+*Hooking* 
 
 The best example of hooking can be found within an EDR’s monitoring component for API calls. Here is an example of what an unmodified API call might look like for the key component of process hollowing, NtUnmapViewOfSection `
 
@@ -512,9 +510,9 @@ Once execution of the monitoring function completes, the application may return 
 
 
 
-Local 
-***
-TLS Callbacks 
+### Local ###
+
+*TLS Callbacks*
 
 Thread Local Storage callbacks are used in applications for cleanup routines and initialization of data structures per thread (stability). TLS callbacks are executed before normal code execution begins, which allows for many methods of abuse within malware -- from debugger/anti-analysis checks, to execution of entirely separate routines for early injection. 
 
@@ -524,7 +522,7 @@ Thread Local Storage callbacks are used in applications for cleanup routines and
 
 >Example of early injection in C++
     
-Trampolining 
+*Trampolining*
 
 Trampolines are counter-hooks to circumvent API monitoring routines through hooking, where the loaded target functions are overwritten with a jmp instruction and cannot be called without redirection. Trampolining involves the following steps (NtAllocateVirtualMemory as an example): 
 
