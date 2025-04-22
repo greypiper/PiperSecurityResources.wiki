@@ -235,11 +235,11 @@ RtlUserThreadStart
 
  
 
-
+***
 ***
 Section 2: Windows EDR Support 
 ***
- 
+*** 
 
 Anti-Malware Scan Interface (AMSI) 
 
@@ -471,32 +471,28 @@ Additional Reading
 
 >[Using CLR Hosting to Evade AMSI](https://www.nttdata.com/global/en/-/media/nttdataglobal/1_files/services/cybersecurity/radar_magazine/2024/radar_supplement_july.pdf?rev=95736bd059584c05a31ef61eec8b83dd)
 
- 
-
+***
+***
 Section 3: Execution Flow Redirection 
+***
+***
+
+>Malware developers operate by attempting to constantly trick and move EDR focus away from its key components and back to observably routine and benign functionality. Execution flow redirection (EFR) can be done many different ways, however like most of the techniques this document has shown (and will reveal further), modified variations of well-established approaches are the predominant components of successful evasion. EFR can be abstracted into two primary categories; global and local. Future versions of this document will overview other techniques. The current draft is restricted to the most vital three to understand. 
 
  
 
-Malware developers operate by attempting to constantly trick and move EDR focus away from its key components and back to observably routine and benign functionality. Execution flow redirection (EFR) can be done many different ways, however like most of the techniques this document has shown (and will reveal further), modified variations of well-established approaches are the predominant components of successful evasion. EFR can be abstracted into two primary categories; global and local. Future versions of this document will overview other techniques. The current draft is restricted to the most vital three to understand. 
+Global 
+***
+Hooking 
 
- 
-
-    Global 
-
-    Hooking 
-
-    The best example of hooking can be found within an EDR’s monitoring component for API calls 
-
-    Here is an example of what an unmodified API call might look like for the key component of process hollowing, NtUnmapViewOfSection 
+The best example of hooking can be found within an EDR’s monitoring component for API calls. Here is an example of what an unmodified API call might look like for the key component of process hollowing, NtUnmapViewOfSection `
 
 
  ![](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/EDRUnderpinningsPt1/unhookedfunction.png)
 
  
 
-    When an image is executed and loaded into process memory, loaded Win32API libraries will be hooked by the EDR using a jmp instruction 
-
-    This redirects execution to the EDR’s monitoring function, which will begin to perform actions that may include: 
+When an image is executed and loaded into process memory, loaded Win32API libraries will be hooked by the EDR using a jmp instruction. This redirects execution to the EDR’s monitoring function, which will begin to perform actions that may include: 
 
     Bayesian calculations 
 
@@ -504,63 +500,45 @@ Malware developers operate by attempting to constantly trick and move EDR focus 
 
     Constructing a chronological call stack based on previous, current, and future calls 
 
-    Note: callstacks are often not in a chronological order due to multi-threading 
-
-    If single-threaded, the callstack will be in order 
-
-    Getting an accurate callstack would require processor level dumping as the OS level does not provide enough logging or time-based calculations that can be obtained efficiently 
+>Note: callstacks are often not in a chronological order due to multi-threading. If single-threaded, the callstack will be in order and easily reconstructed. Getting an accurate callstack of multi-threaded processes would require processor level dumping as the OS level does not provide enough logging or time-based calculations that can be obtained efficiently.
 
  
 ![](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/EDRUnderpinningsPt1/hookedfunction.png)
  
 
-    Once execution of the monitoring function completes, the application may return to the original code and continue, terminate the application, or perform additional checks in other routines 
+Once execution of the monitoring function completes, the application may return to the original code and continue, terminate the application, or perform additional checks within other routines 
 
  
 
- 
+
+
+Local 
+***
+TLS Callbacks 
+
+Thread Local Storage callbacks are used in applications for cleanup routines and initialization of data structures per thread (stability). TLS callbacks are executed before normal code execution begins, which allows for many methods of abuse within malware -- from debugger/anti-analysis checks, to execution of entirely separate routines for early injection. 
 
  
 
- 
+![](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/EDRUnderpinningsPt1/TLSCallback.png)
 
- 
+>Example of early injection in C++
+    
+Trampolining 
 
- 
+Trampolines are counter-hooks to circumvent API monitoring routines through hooking, where the loaded target functions are overwritten with a jmp instruction and cannot be called without redirection. Trampolining involves the following steps (NtAllocateVirtualMemory as an example): 
 
- 
-
-    Local 
-
-    TLS Callbacks 
-
-    Thread Local Storage callbacks are used in applications for cleanup routines and initialization of data structures per thread (stability) 
-
-    TLS callbacks are executed before normal code execution begins 
-
-    This allows for many methods of abuse within malware from debugger/anti-analysis checks, to execution of entirely separate routines for early injection 
-
-    Example of early injection in C++ 
-
- ![](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/EDRUnderpinningsPt1/TLSCallback.png)
-
-    Trampolining 
-
-    Trampolines are counter-hooks to circumvent API monitoring routines through hooking, where the loaded target functions are overwritten with a jmp instruction and cannot be called without redirection 
-
-    Trampolining involves the following steps (NtAllocateVirtualMemory as an example): 
-
-    Locating the unmodified API in nt.dll 
+>Locating the unmodified API in nt.dll 
 
  ![](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/EDRUnderpinningsPt1/unhookedoriginalfunction.png)
 
-    Allocating executable memory and copying instructions 
+>Allocating executable memory and copying instructions 
 
  
 ![](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/EDRUnderpinningsPt1/Trampolinecode.png)
  
 
-    Execution of trampoline and return to original code
+>Execution of trampoline and return to original code
 
 ![](https://github.com/greypiper/PiperSecurityResources/blob/main/resources/images/EDRUnderpinningsPt1/trampolinecall.png)
 ***
